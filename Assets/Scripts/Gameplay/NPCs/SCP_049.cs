@@ -26,7 +26,7 @@ public class SCP_049 : MonoBehaviour {
     [SerializeField, Range(1, 90)] private int visibilityConeAngle;
     [SerializeField] private Transform headTransform;
     [SerializeField] private float plagueDoctoringRange = 25;
-    [SerializeField] private float maxLostTargetTime = 5;
+    [SerializeField] private float maxLostTargetTime = 10;
 
     [Header("Door Manip Settings")]
     [SerializeField] private LayerMask doorLayer;
@@ -185,7 +185,7 @@ public class SCP_049 : MonoBehaviour {
             EntitySystem.Instance.cached049Entity.chasingPlayer = false;
 
         if (Player.Instance == null || !Player.Instance.isDead)
-            RevivalSessionEngine.Instance.ReleaseChaseTrack(this);
+            MusicManager.Instance.ReleaseChaseTrack(this);
     }
 
     #endregion
@@ -255,7 +255,7 @@ public class SCP_049 : MonoBehaviour {
 
         if (!searchMusicActive) {
             searchMusicActive = true;
-            RevivalSessionEngine.Instance.RequestChaseTrack(this, 1, MusicManager.MusicTrack.SCP_049);
+            MusicManager.Instance.RequestChaseTrack(this, 1, MusicManager.MusicTrack.SCP_049);
         }
     }
 
@@ -311,7 +311,7 @@ public class SCP_049 : MonoBehaviour {
         if (!searchMusicActive) return;
         searchMusicActive = false;
 
-        RevivalSessionEngine.Instance.ReleaseChaseTrack(this);
+        MusicManager.Instance.ReleaseChaseTrack(this);
     }
 
     private void PredictTargetPosition() {
@@ -357,16 +357,23 @@ public class SCP_049 : MonoBehaviour {
 
     private void CheckForDoors() {
         doorCheckElapsedTime += Time.deltaTime;
+        if (doorCheckElapsedTime < doorCheckInterval) return;
+        doorCheckElapsedTime = 0f;
 
-        if (doorCheckElapsedTime >= doorCheckInterval) {
-            doorCheckElapsedTime = 0;
+        int numColliders = Physics.OverlapSphereNonAlloc(
+            transform.position, doorOpenRadius, hitColliders, doorLayer, QueryTriggerInteraction.Collide);
 
-            int numColliders = Physics.OverlapSphereNonAlloc(transform.position, doorOpenRadius, hitColliders, doorLayer);
+        for (int i = 0; i < numColliders; i++) {
+            Collider col = hitColliders[i];
 
-            for (int i = 0; i < numColliders; i++) {
-                if (hitColliders[i].TryGetComponent<Door>(out Door door)) {
-                    if (!door.isLocked && !door.isBroken && door.requiredKeyLevel == 0) door.OpenDoor();
-                    break;
+            if (col.TryGetComponent(out Door_Hinge hingeDoor)) {
+                if (!hingeDoor.isMoving && !hingeDoor.locked && !hingeDoor.requiresKeycard) hingeDoor.OpenDoor(true, transform);
+                continue; // hinge handled, don't also treat it as a Door
+            }
+
+            if (col.TryGetComponent(out Door door)) {
+                if (!door.isLocked && !door.isBroken && door.requiredKeyLevel == 0 && !door.disableNPCUseage) {
+                    door.OpenDoor();
                 }
             }
         }
@@ -382,7 +389,7 @@ public class SCP_049 : MonoBehaviour {
 
         AudioManager.PlayOneShot(spottedPlayerStinger);
         EntitySystem.Instance.cached049Entity.chasingPlayer = true;
-        RevivalSessionEngine.Instance.RequestChaseTrack(this, 2, MusicManager.MusicTrack.SCP_049, 1);
+        MusicManager.Instance.RequestChaseTrack(this, 2, MusicManager.MusicTrack.SCP_049, 1);
         RevivalRuntimeEngine.Instance.GiveAchievement("achv_049");
     }
 

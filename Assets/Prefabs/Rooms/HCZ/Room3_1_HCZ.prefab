@@ -10,9 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 8627230302160588615}
   - component: {fileID: 7079969419987714436}
-  - component: {fileID: 4449572439896686791}
+  - component: {fileID: 8470418446322942341}
   m_Layer: 2
-  m_Name: AmbienceZone
+  m_Name: RoomZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -26,12 +26,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 480460008950813104}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 2.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 75019527611762639}
+  m_Father: {fileID: 7460420147303609381}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &7079969419987714436
 BoxCollider:
@@ -52,9 +52,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 21, y: 5, z: 21}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &4449572439896686791
+  m_Size: {x: 20.5, y: 5, z: 15}
+  m_Center: {x: 0, y: 0, z: -3}
+--- !u!114 &8470418446322942341
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -63,28 +63,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 480460008950813104}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Script: {fileID: 11500000, guid: 8c1f737a67ce64e49a242442a3b7a371, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
-  CollisionTag: Player
-  EventReference:
-    Guid:
-      Data1: 1506033910
-      Data2: 1332354605
-      Data3: -222907774
-      Data4: 1940633627
-    Path: event:/SFX/Ambience/Soundscapes/RoomTone_02
-  Event: 
-  EventPlayTrigger: 3
-  EventStopTrigger: 4
-  AllowFadeout: 1
-  TriggerOnce: 0
-  Preload: 0
-  NonRigidbodyVelocity: 0
-  Params: []
-  OverrideAttenuation: 0
-  OverrideMinDistance: 1
-  OverrideMaxDistance: 20
+  m_EditorClassIdentifier: Assembly-CSharp::RoomTrigger
+  parentRoomHander: {fileID: 1031331997151755564}
+  roomConfig: {fileID: 11400000, guid: df67b3a2c2772dc4798dd4595598a902, type: 2}
+  onRoomEnter:
+    m_PersistentCalls:
+      m_Calls: []
+  onRoomExit:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1065728693880218577
 GameObject:
   m_ObjectHideFlags: 0
@@ -512,7 +501,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8627230302160588615}
   - {fileID: 2238270649472822101}
   m_Father: {fileID: 7460420147303609381}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1348,10 +1336,10 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 1
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 2
   m_AreaSize: {x: 1, y: 1}
-  m_BounceIntensity: 1
+  m_BounceIntensity: 0
   m_ColorTemperature: 1500
   m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
@@ -1634,10 +1622,10 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 1
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 2
   m_AreaSize: {x: 1, y: 1}
-  m_BounceIntensity: 1
+  m_BounceIntensity: 0
   m_ColorTemperature: 1500
   m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
@@ -1837,6 +1825,7 @@ Transform:
   - {fileID: 5409579027945466461}
   - {fileID: 7234135934660245782}
   - {fileID: 75019527611762639}
+  - {fileID: 8627230302160588615}
   - {fileID: 3389037436149972932}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1852,13 +1841,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 248c7f6a56bd88c4197e3f1a5d2de6de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomHandler
+  roomName: room3_1_hcz
+  teleportLocation: {fileID: 3389037436149972932}
+  associatedZone: 1
   roomLights:
   - {fileID: 9040099993958978254}
   - {fileID: 6376508431942708235}
   - {fileID: 1660757655061769931}
   - {fileID: 4825516191207567958}
   - {fileID: 985017875340501205}
-  activateDistance: 25
+  activateDistance: 32
+  usePerLightCalculation: 0
 --- !u!1 &8809784655213965890
 GameObject:
   m_ObjectHideFlags: 0
@@ -2429,13 +2422,40 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5634633453041484200, guid: 7cbdb72c6122c0a4a9872fedee17899f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1971049723602047795}
   m_SourcePrefab: {fileID: 100100000, guid: 7cbdb72c6122c0a4a9872fedee17899f, type: 3}
 --- !u!4 &4384363269305393257 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2726075862570870753, guid: 7cbdb72c6122c0a4a9872fedee17899f, type: 3}
   m_PrefabInstance: {fileID: 1804980998777751432}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &6286648918426535456 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5634633453041484200, guid: 7cbdb72c6122c0a4a9872fedee17899f, type: 3}
+  m_PrefabInstance: {fileID: 1804980998777751432}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1971049723602047795
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6286648918426535456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8aed324446b3fd4bb1a974275ab26a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StartupRandomizer
+  type: 2
+  minSpeed: 0.5
+  maxSpeed: 1.5
+  animations: []
+  animationNames: []
+  disableMaxRange: 3
+  disableChance: 1
 --- !u!1001 &1974891210856248550
 PrefabInstance:
   m_ObjectHideFlags: 0

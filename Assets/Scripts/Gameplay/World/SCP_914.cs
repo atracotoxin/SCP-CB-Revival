@@ -27,6 +27,7 @@ public class SCP_914 : MonoBehaviour {
     private const string ACHV_TO_GIVE = "achv_914";
 
     private bool isRefining;
+    public bool IsRefining => isRefining;
 
     #region Unity Lifecycle
 
@@ -37,11 +38,6 @@ public class SCP_914 : MonoBehaviour {
     #endregion
 
     #region Public Methods
-
-    public void EnterRoomEvent() {
-        if (RevivalSessionEngine.currentPursuit != 0) return;
-        MusicManager.Instance.SetTrack(MusicManager.MusicTrack.SCP_914);
-    }
 
     public void BeginRefineProcess() {
         if (isRefining) return;
@@ -71,6 +67,29 @@ public class SCP_914 : MonoBehaviour {
     }
 
     private ItemData GetOutput(ItemData inputItem, SCP_914_Recipe.RefinementMode mode) {
+        // Document input item on 1:1, spit out another random document. Maybe come back to this later so that it doesn't spit lore important ones
+        if (inputItem.chosenBehavior == PresetBehavior.Document && currentRefinementMode == SCP_914_Recipe.RefinementMode.OneToOne) {
+            List<ItemData> candidates = new List<ItemData>();
+
+            foreach (ItemData item in InventorySystem.Instance.itemDataList) {
+                if (item.chosenBehavior == PresetBehavior.Document) candidates.Add(item);
+            }
+
+            int randomDoc = Random.Range(0, candidates.Count);
+
+            return candidates[randomDoc];
+        }
+
+        // Document input item on Fine or Very Fine, turn it into an origami
+        if (inputItem.chosenBehavior == PresetBehavior.Document && (currentRefinementMode == SCP_914_Recipe.RefinementMode.Fine || currentRefinementMode == SCP_914_Recipe.RefinementMode.VeryFine)) {
+            foreach (ItemData item in InventorySystem.Instance.itemDataList) {
+                if (item.itemName == "origami") {
+                    return item;
+                }
+            }
+        }
+
+        // All the hard coded checks pass, so follow the previous setup of editor created recipes
         if (!recipeDictionary.TryGetValue(inputItem, out SCP_914_Recipe recipe)) {
             if (verboseLogging) Debug.LogWarning($"914 lookup: no recipe for '{inputItem.name}', passing through unchanged.", this);
             return inputItem;
@@ -86,6 +105,10 @@ public class SCP_914 : MonoBehaviour {
     private IEnumerator RefinementProcess() {
         isRefining = true;
 
+        // Set up the locked refinement mode when the machine starts cooking
+        // Extra safety to prevent the mode from being changed mid-refinement
+        SCP_914_Recipe.RefinementMode lockedMode = currentRefinementMode;
+
         CollectItemsInInputArea();
 
         for (int i = 0; i < machineLights.Length; i++)
@@ -98,7 +121,7 @@ public class SCP_914 : MonoBehaviour {
 
         for (int i = 0; i < itemsToRefine.Count; i++) {
             WorldItem item = itemsToRefine[i];
-            if (item) RefineItem(item);
+            if (item) RefineItem(item, lockedMode);
         }
 
         itemsToRefine.Clear();
@@ -109,14 +132,17 @@ public class SCP_914 : MonoBehaviour {
         isRefining = false;
     }
 
-    private void RefineItem(WorldItem item) {
+    private void RefineItem(WorldItem item, SCP_914_Recipe.RefinementMode mode) {
         ItemData inputData = item.associatedItemData;
         if (inputData == null) return;
 
         if (verboseLogging)
-            Debug.Log($"914 refining {inputData.name} in mode {currentRefinementMode}", this);
+            Debug.Log($"914 refining {inputData.name} in mode {mode}", this);
 
-        ItemData outputItem = GetOutput(inputData, currentRefinementMode);
+        // TODO: If the item is a paper behavior, hard code oragami on fine/veryfine and another paper on 1:1
+        // Prevents me from having to spend ages adding recipes for each paper I add
+
+        ItemData outputItem = GetOutput(inputData, mode);
         Destroy(item.gameObject);
 
         if (outputItem == null) return;
@@ -140,11 +166,9 @@ public class SCP_914 : MonoBehaviour {
             Mathf.Abs(size.y * scale.y) * 0.5f,
             Mathf.Abs(size.z * scale.z) * 0.5f);
 
-        int count = Physics.OverlapBoxNonAlloc(
-            t.TransformPoint(inputArea.center), halfExtents, overlapBuffer, t.rotation, itemLayer);
+        int count = Physics.OverlapBoxNonAlloc(t.TransformPoint(inputArea.center), halfExtents, overlapBuffer, t.rotation, itemLayer);
 
-        if (count == MAX_COLLIDERS)
-            Debug.LogWarning($"{name}: max colldiers full, some items may be skipped.", this);
+        if (count == MAX_COLLIDERS) Debug.LogWarning($"{name}: max colldiers full, some items may be skipped.", this);
 
         for (int i = 0; i < count; i++) {
             if (overlapBuffer[i].TryGetComponent(out WorldItem item) && seenItems.Add(item))

@@ -3553,7 +3553,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 5823131983388848519}
   m_HandleRect: {fileID: 5888572060528216611}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -6838,7 +6838,7 @@ MonoBehaviour:
     entityPrefab: {fileID: 4179995913638945844, guid: 978e362fe609b854d8ff40a6fbe6322c, type: 3}
     disabled: 0
     chasingPlayer: 0
-    spawnRate: 60
+    spawnRate: 120
     activeInstances: 0
     latestActiveInstance: {fileID: 0}
     latestAgent: {fileID: 0}
@@ -6943,16 +6943,19 @@ MonoBehaviour:
   - {fileID: 6305907494283461751}
   - {fileID: 2822281627837971051}
   currentlyHeldItem: {fileID: 0}
+  currentWornItems: []
   itemDisplay: {fileID: 8323473849984638062}
   documentDisplay: {fileID: 8555417130139268969}
   itemDataList:
   - {fileID: 11400000, guid: 359749fa809468742b0e49f5fb24c72d, type: 2}
   - {fileID: 11400000, guid: df27b7502401a834496417969de66a73, type: 2}
   - {fileID: 11400000, guid: 540db7027d0e75640aa91f9b748ff987, type: 2}
+  - {fileID: 11400000, guid: b67ede156eb5d5643924833ee5efb22c, type: 2}
   - {fileID: 11400000, guid: bd51a183a40a7074cbe69f3b576d5886, type: 2}
   - {fileID: 11400000, guid: aa414a2681777c8419ffe00c7e722694, type: 2}
   - {fileID: 11400000, guid: 8496e6c1011975446bcf9a4d30cc740a, type: 2}
   - {fileID: 11400000, guid: 7c14fb96e7f608a40bdf6d28cfe5a4f1, type: 2}
+  - {fileID: 11400000, guid: f98399f1fbdee8745893802b257362bd, type: 2}
   - {fileID: 11400000, guid: e309e3eb5af2e874c9213430e96fc74e, type: 2}
   - {fileID: 11400000, guid: b64ad0cba703e144590b4c5917e1bcbf, type: 2}
   - {fileID: 11400000, guid: 3b5c38c699901914ab11dc4dd4b4c841, type: 2}
@@ -9903,7 +9906,7 @@ MonoBehaviour:
   m_CharacterValidation: 0
   m_RegexValue: 
   m_GlobalPointSize: 14
-  m_CharacterLimit: 0
+  m_CharacterLimit: 100
   m_OnEndEdit:
     m_PersistentCalls:
       m_Calls: []
@@ -15326,7 +15329,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.5882353}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

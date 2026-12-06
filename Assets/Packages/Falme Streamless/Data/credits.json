@@ -4,7 +4,7 @@
 	"items": [
 		{
 			"type": "title",
-			"text": "SCP - CONTAINMENT BREACH REVIVAL v0.0.6"
+			"text": "SCP - CONTAINMENT BREACH REVIVAL v0.0.6d"
 		},
 		{
 			"type": "space",
@@ -32,8 +32,10 @@
 			"type": "actor",
 			"actors": [
 				"ThatJamGuy",
-				"Jovix",
-				"Leejihyeok"
+				"Big-bird180",
+				"Leejihyeok",
+				"Jovix",	
+				"Fareov"
 			]
 		},
 		{
@@ -48,9 +50,7 @@
 			"type": "actor",
 			"actors": [
 				"Sketchfab.com",
-				"CGTrader.com",
 				"SCP - Containment Breach Ultimate Edition Team",
-				"Yomama HQ",
 				"Undertow Games",
 				"Third Subdivision Studios",
 				"Aerie Gaming Studios",
@@ -59,7 +59,21 @@
 				"Valkyries733",
 				"ThatJamGuy",
 				"BIGBADTIKY999",
-				"JDK"
+				"DevOnToast"
+			]
+		},
+		{
+			"type": "space",
+			"height": 100.0
+		},
+		{
+			"type": "category",
+			"text": "Rigging and Animation:"
+		},
+		{
+			"type": "actor",
+			"actors": [
+				"Aniso"
 			]
 		},
 		{
@@ -83,7 +97,8 @@
 				"vee",
 				"Sandstew",
 				"Canned.Yellowfin.Tuna",
-				"KaliDitzy"
+				"KaliDitzy",
+				"The Microwave Engineer"
 			]
 		},
 		{
@@ -118,7 +133,8 @@
 		{
 			"type": "actor",
 			"actors": [
-				"ThatJamGuy"
+				"ThatJamGuy",
+				"Big-bird180"
 			]
 		},
 		{
@@ -144,8 +160,8 @@
 				"Bl4ckburn",
 				"Alice",
 				"AudioPapkin",
-				"Samuel Laflamme",
-				"JorisVermeer"
+				"JorisVermeer",
+				"Keter-Class (Mythical)"
 			]
 		},
 		{
@@ -175,7 +191,8 @@
 		{
 			"type": "actor",
 			"actors": [
-				"Smökes - Czech Localization"
+				"Smökes - Czech Localization",
+				"Faerov - Russian Localization",
 			]
 		},
 		{
@@ -189,10 +206,25 @@
 		{
 			"type": "actor",
 			"actors": [
+				"RappuT (3 Videos)",
+				"HALF - TIME (2 Video)",
+				"SG Leader (1.5 Videos)",	
 				"Flopamine (1 Video)",
 				"RelaxScP (1 Video)",
-				"SG Leader (1 Video)",
-				"CaptainJewdiculousTV (1 Video)"
+				"CaptainJewdiculousTV (1 Video)",
+				"Shadierivy (1 Video)",
+				"Chuzhic (1 Video)",	
+				"Kysma_GB (1 Video)",
+				"panchito_fries (1 Video)",
+				"BG11_YT053 (1 Video)",
+				"FoxSCP (1 Video)",
+				"HellKnight_Gameplay`s TV (1 Video)",
+				"ArchDuck (1 Video)",
+				"Lex0812 (1 Video)",
+				"General Torch_YT (1 Video)",
+				"ItZoTom (1 Video)",
+				"Scare Ziller (1 Video)",
+				"TresvaneStudios (0.5 Video)"
 			]
 		},
 		{
@@ -223,7 +255,11 @@
 			"actors": [
 				"All my friends & family who have played SCP:CBR",
 				"Everyone in the SCP:CBR Discord Server",
-				"And you for playing the game"
+				"Those that donated, tis super duper appreciated",
+				"All the fellas in the credits above. There is no team, so everyone there",
+				"either kindly contributed something or I borrowed from them.",
+				"",
+				"And also Eggadvisory for ideas and playing for 10+ hours"
 			]
 		},
 		{

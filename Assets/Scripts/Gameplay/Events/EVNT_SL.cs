@@ -1,13 +1,16 @@
+using FMODUnity;
 using UnityEngine;
 
 public class EVNT_SL : MonoBehaviour {
     [SerializeField] private Door downDoor;
     [SerializeField] private Door upDoor;
     [SerializeField] private Transform temp049Spawn;
-
-    private bool triggeredSpawn;
+    [SerializeField] private EventReference taskComplete;
 
     public void ChangeMusicToSL() {
+        // If the players is being chased or the music is already playing then don't change it
+        if (EntitySystem.AnyEntityChasingPlayer() || MusicManager.Instance.CurrentTrack == 4) return;
+
         MusicManager.Instance.SetTrack(MusicManager.MusicTrack.SL);
     }
 
@@ -16,38 +19,34 @@ public class EVNT_SL : MonoBehaviour {
     }
 
     public void DisableLCZLockdown() {
-        // Adding this check so that if lockdown is disabled via console (Or early HCZ entrance) it won't trigger the 049 scene
-        RevivalSessionEngine.lczInLockdown = false;
+        RevivalSessionEngine.lczUnlocked = true;
 
-        MusicManager.Instance.SetTrack(MusicManager.MusicTrack.GeneralHorror04); // Fade out to silence
+        // Play stinger and fade out to silence
+        MusicManager.Instance.PlayStinger(taskComplete, MusicManager.MusicTrack.GeneralHorror04, instant: true);
 
         downDoor.OpenDoor();
         upDoor.CloseDoor();
-
-        // TODO: SCP-049 scene (Using trimmed down version for now)
-
-        // PLAN: All monitors except the middle one turn off, with 079s face on it for a second to draw attention.
-        // SCP-049 will be visible walking down the hall and into the SL room with the player.
-        // I will probably add his speech later on for time reasons, but I'll just get him to walk up there
-        // and look around for a second before leaving and free-roaming.
     }
 
     // To be called via OnOpening on upDoorNew for the temp 049 spawn scare
     public void TempSpawn049() {
-        if (triggeredSpawn || RevivalSessionEngine.lczInLockdown) return;
+        if (RevivalSessionEngine.event049Triggered || !RevivalSessionEngine.lczUnlocked) return;
 
         EntitySystem.Instance.SpawnEntity(EntitySystem.Instance.cached049Entity, temp049Spawn);
-        EntitySystem.Instance.cached049Entity.disabled = false; // Alow 049 to be spawned/moved around now
+        EntitySystem.Instance.cached049Entity.disabled = false;
 
         upDoor.isBroken = true;
         downDoor.isBroken = true;
 
-        triggeredSpawn = true;
+        RevivalSessionEngine.event049Triggered = true;
     }
 
+    // Method called from external sources! Disables lockdown and enables SCP-049 spawning
     public static void DisableLCZLockdownViaCMD() {
-        if (RevivalSessionEngine.lczInLockdown == true) {
-            RevivalSessionEngine.lczInLockdown = false;
+        if (RevivalSessionEngine.lczUnlocked == false) {
+            RevivalSessionEngine.lczUnlocked = true;
+            RevivalSessionEngine.event049Triggered = true;
+            EntitySystem.Instance.cached049Entity.disabled = false;
             Debug.Log("<color=#00ffff>Light Containment Zone lockdown has been lifted.</color>");
         }
 

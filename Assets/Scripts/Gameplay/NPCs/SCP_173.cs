@@ -8,8 +8,24 @@ using UnityEngine.AI;
 /// TODO: Refactor this one day.
 /// </summary>
 public class SCP_173 : MonoBehaviour {
+    // Values pertaining to the max amount of failed door open attempts per difficulty
+    // before a door is allowed to be downed on the next failure
+    // Will probably later make each door have it's own health value per difficulty instead
+    private const int SAFE_DOOR_BASH_AMOUNT = 20;
+    private const int EUCLID_DOOR_BASH_AMOUNT = 10;
+    private const int KETER_DOOR_BASH_AMOUNT = 5;
+
+    private const float ROAM_SPEED = 5f;
+    private const float ROAM_INTERVAL = 3f;
+    private const float ROAM_RADIUS = 10f;
+    private const float DOOR_CHECK_RADIUS = 2f;
+    private const float CHASE_SPEED = 200f;
+    private const float HORROR_SOUND_DISTANCE_THRESHOLD = 5f;
+    private const float REPATH_DISTANCE_SQR = 0.25f;
+    private const int MAX_DOOR_COLLIDERS = 32;
+    private const int SAMPLE_COUNT = 5;
+
     [Header("Status")]
-    public bool puppetMode;
     public bool isVisibleByPlayer;
     public bool disableKilling;
 
@@ -40,16 +56,6 @@ public class SCP_173 : MonoBehaviour {
     [SerializeField] private EventReference neckBreakSound;
     [SerializeField] private float horrorSoundResetDelay = 1f;
 
-    private const float ROAM_SPEED = 5f;
-    private const float ROAM_INTERVAL = 3f;
-    private const float ROAM_RADIUS = 10f;
-    private const float DOOR_CHECK_RADIUS = 2f;
-    private const float CHASE_SPEED = 200f;
-    private const float HORROR_SOUND_DISTANCE_THRESHOLD = 5f;
-    private const float REPATH_DISTANCE_SQR = 0.25f;
-    private const int MAX_DOOR_COLLIDERS = 32;
-    private const int SAMPLE_COUNT = 5;
-
     private readonly Plane[] frustumPlanes = new Plane[6];
     private readonly Collider[] doorColliders = new Collider[MAX_DOOR_COLLIDERS];
     private readonly Vector3[] samplePoints = new Vector3[SAMPLE_COUNT];
@@ -69,8 +75,9 @@ public class SCP_173 : MonoBehaviour {
     private float notVisibleTimer;
     private bool horrorSoundReady = true;
     private bool hasPlayedDistanceHorrorSound = false;
+    private int currentDoorBang;
 
-    #region Unity Callbacks
+    #region Unity Lifecycle
 
     private void Awake() {
         navMeshAgent = GetComponent<NavMeshAgent>();
@@ -83,8 +90,9 @@ public class SCP_173 : MonoBehaviour {
     }
 
     private void OnDestroy() {
-        // Cleanup, not super necessary since once the player dies the game is over but good to have generally
-        // (SCP-173 for now is destroyed when killing the player so he's not emoting on the player upon death)
+        MusicManager music = MusicManager.Instance;
+        if (music != null) music.ReleaseChaseTrack(this);
+
         EntitySystem system = EntitySystem.Instance;
         if (system == null) return;
 
@@ -110,12 +118,11 @@ public class SCP_173 : MonoBehaviour {
             CheckPlayerVisibility();
             visibilityTimer = visibilityCheckInterval;
         }
-        if (!puppetMode) {
-            HandleHorrorSoundReset();
-            HandleMoving();
 
-            if (hasTarget && !Player.Instance.isDead) AttemptToKillPlayer();
-        }
+        HandleHorrorSoundReset();
+        HandleMoving();
+
+        if (hasTarget && !Player.Instance.isDead) AttemptToKillPlayer();
     }
 
     #endregion
@@ -132,10 +139,11 @@ public class SCP_173 : MonoBehaviour {
         }
 
         if (hasTarget && target != null) {
-            if (ShouldAbandonTarget()) {
+            if (target == null || ShouldAbandonTarget()) {
                 AbandonTarget();
                 return;
             }
+
             float currentChaseSpeed = GetChaseSpeed();
             navMeshAgent.speed = currentChaseSpeed;
             navMeshAgent.acceleration = currentChaseSpeed;
@@ -180,20 +188,20 @@ public class SCP_173 : MonoBehaviour {
     public void AbandonTarget() {
         target = null;
         hasTarget = false;
-        navMeshAgent.ResetPath();
-
-        if (alreadySeenByPlayer) {
-            alreadySeenByPlayer = false;
-        }
-
-        movementSource.SetActive(false);
+        alreadySeenByPlayer = false;
         hasPlayedDistanceHorrorSound = false;
+        currentDoorBang = 0;
 
-        // Tell the entity system the entity is no longer chasing the player, allowing teleports and stuff again
-        EntitySystem.Instance.cached173Entity.chasingPlayer = false;
-        RevivalSessionEngine.Instance.ReleaseChaseTrack(this);
+        MusicManager music = MusicManager.Instance;
+        if (music != null) music.ReleaseChaseTrack(this);
 
-        tensionEmitter.Stop();
+        if (navMeshAgent.isOnNavMesh) navMeshAgent.ResetPath();
+        movementSource.SetActive(false);
+        if (tensionEmitter != null) tensionEmitter.Stop();
+
+        EntitySystem system = EntitySystem.Instance;
+        if (system != null && system.cached173Entity != null)
+            system.cached173Entity.chasingPlayer = false;
     }
 
     #endregion
@@ -221,27 +229,57 @@ public class SCP_173 : MonoBehaviour {
 
     //TODO: Revisit this later to optimize, might make door opening a modular component in the future
     private void CheckForDoors() {
-        var origin = transform.position;
+        Vector3 origin = transform.position;
         int count = Physics.OverlapSphereNonAlloc(origin, DOOR_CHECK_RADIUS, doorColliders);
-        Door nearest = null;
-        float minSqrDist = float.MaxValue;
+        Door nearestDoor = null;
+        Door_Hinge nearestOfficeDoor = null;
+        float minDoorSqrDist = float.MaxValue;
+        float minOfficeSqrDist = float.MaxValue;
 
         for (int i = 0; i < count; i++) {
-            var col = doorColliders[i];
-            if (!col.TryGetComponent(out Door door)) continue;
+            Collider col = doorColliders[i];
             float sqrDist = (col.transform.position - origin).sqrMagnitude;
-            if (sqrDist < minSqrDist) {
-                minSqrDist = sqrDist;
-                nearest = door;
+
+            if (sqrDist < minOfficeSqrDist && col.TryGetComponent(out Door_Hinge officeDoor)) {
+                minOfficeSqrDist = sqrDist;
+                nearestOfficeDoor = officeDoor;
+            }
+
+            if (sqrDist < minDoorSqrDist && col.TryGetComponent(out Door door)) {
+                minDoorSqrDist = sqrDist;
+                nearestDoor = door;
             }
         }
 
+        // If currently hijacking an office door, always open it first try and ignore the rest
+        // Will not open locked or keycard doors for balancing, but will likely introduce breaking for these too
+        if (nearestOfficeDoor != null && !nearestOfficeDoor.isMoving && !nearestOfficeDoor.isOpen && !nearestOfficeDoor.requiresKeycard && !nearestOfficeDoor.locked && !isVisibleByPlayer) {
+            nearestOfficeDoor.OpenDoor(true, transform);
+            return;
+        }
+
         // Randomly be able to either open the nearest door or fail to do so and bang on it a bit
-        if (nearest && Random.value < doorOpenChance && !nearest.isOpen && !nearest.requiresKeycard && !nearest.isLocked && !isVisibleByPlayer && !puppetMode) {
-            nearest.OpenDoor();
-            AudioManager.PlayOneShot(AudioManager.Instance.globalAudioContainer.doorOpen173, nearest.transform.position);
-        } else if (nearest && !nearest.isOpen && !puppetMode && EntitySystem.Instance.cached173Entity.chasingPlayer) {
-            AudioManager.PlayOneShot(AudioManager.Instance.globalAudioContainer.doorBangEvent, nearest.transform.position);
+        if (nearestDoor && Random.value < doorOpenChance && !nearestDoor.isOpen && !nearestDoor.requiresKeycard && !nearestDoor.isLocked && !isVisibleByPlayer && !nearestDoor.disableNPCUseage) {
+            nearestDoor.OpenDoor();
+            AudioManager.PlayOneShot(AudioManager.Instance.globalAudioContainer.doorOpen173, nearestDoor.transform.position);
+        } else if (nearestDoor && !nearestDoor.isOpen && EntitySystem.Instance.cached173Entity.chasingPlayer && !isVisibleByPlayer && !nearestDoor.disableNPCUseage) {
+
+            currentDoorBang++;
+
+            // Difficulty is Euclid and the door was banged on 10 times during the chase, so bust it down OR
+            // Difficulty is Keter and the door was banged on 5 times during the chase, so bust it down
+            if (RevivalSessionEngine.currentDifficulty == 0 && currentDoorBang >= SAFE_DOOR_BASH_AMOUNT ||
+                (RevivalSessionEngine.currentDifficulty == 1 && currentDoorBang >= EUCLID_DOOR_BASH_AMOUNT) ||
+                (RevivalSessionEngine.currentDifficulty == 2 && currentDoorBang >= KETER_DOOR_BASH_AMOUNT)) {
+
+                nearestDoor.ExplodeDoor(transform, 80);
+
+                // Reset currentDoorBang and return to restart the count and prevent another bang from happening during the explode
+                currentDoorBang = 0;
+                return;
+            }
+
+            AudioManager.PlayOneShot(AudioManager.Instance.globalAudioContainer.doorBangEvent, nearestDoor.transform.position);
         }
     }
 
@@ -293,7 +331,7 @@ public class SCP_173 : MonoBehaviour {
     }
 
     private void OnBecameVisibleToPlayer() {
-        if (!alreadySeenByPlayer && !puppetMode) {
+        if (!alreadySeenByPlayer) {
             alreadySeenByPlayer = true;
             AcquireTarget(playerTransform);
 
@@ -301,7 +339,7 @@ public class SCP_173 : MonoBehaviour {
             EntitySystem.Instance.cached173Entity.chasingPlayer = true;
 
             // Make a request for SCP-173 chase music
-            RevivalSessionEngine.Instance.RequestChaseTrack(this, 1, MusicManager.MusicTrack.SCP_173, 1);
+            MusicManager.Instance.RequestChaseTrack(this, 1, MusicManager.MusicTrack.SCP_173, 1);
 
             tensionEmitter.Play();
         }
@@ -328,7 +366,7 @@ public class SCP_173 : MonoBehaviour {
 
     public void PlayRandomPose() {
         // Use the animator to change 173 poses
-        if (poseAnimationHashes.Length == 0 || isVisibleByPlayer || puppetMode || animator == null) return;
+        if (poseAnimationHashes.Length == 0 || isVisibleByPlayer || animator == null) return;
         animator.Play(poseAnimationHashes[Random.Range(0, poseAnimationHashes.Length)]);
     }
 
@@ -339,7 +377,7 @@ public class SCP_173 : MonoBehaviour {
     private void AttemptToKillPlayer() {
         if (!hasTarget || target == null || disableKilling) return;
         float dist = Vector3.Distance(transform.position, target.position);
-        if (dist <= 1.5f && !isVisibleByPlayer && !puppetMode) {
+        if (dist <= 1.5f && !isVisibleByPlayer) {
             Player.Instance.KillPlayer(2, 0.5f, 0, "Subject D-9341. Cause of death: Fatal cervical fracture. Assumed to be attacked by SCP-173.");
             AudioManager.PlayOneShot(neckBreakSound, transform.position);
             AudioManager.PlayOneShot(AudioManager.Instance.globalAudioContainer.statueHorrorNear, transform.position);
